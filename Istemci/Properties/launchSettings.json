@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "VetKlinik.Istemci": {
+      "commandName": "Project",
+      "commandLineArgs": "http://localhost:5080/"
+    }
+  }
+}

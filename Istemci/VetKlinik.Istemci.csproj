@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    VetKlinik'in KONSOL İSTEMCİSİ (Hafta 13 ders notu bölüm 3).
+    Web projesine referansı YOK, onun sınıflarını tanımaz: ikisinin ortak noktası yalnızca HTTP ve JSON.
+    Çalıştırmak: önce VetKlinik'i başlatın, sonra bu projeye sağ tık → Debug → Start New Instance
+    (komut satırında: Istemci klasöründe dotnet run).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MCP istemcisi için resmî C# SDK'nın çekirdeği -->
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.1" />
+  </ItemGroup>
+
+</Project>
