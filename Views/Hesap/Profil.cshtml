@@ -1,0 +1,30 @@
+@model ProfilVM
+@{
+    ViewData["Title"] = "Hesabım";
+}
+<h1 class="h4 mb-3">Hesabım</h1>
+<div class="card kart" style="max-width: 34rem">
+    <div class="card-body">
+        <dl class="row mb-3">
+            <dt class="col-sm-4">E-posta</dt><dd class="col-sm-8">@Model.Eposta</dd>
+            <dt class="col-sm-4">Rol</dt><dd class="col-sm-8">@Model.Roller</dd>
+        </dl>
+        <form asp-action="Profil" method="post">
+            <div class="mb-3">
+                <label asp-for="AdSoyad" class="form-label"></label>
+                <input asp-for="AdSoyad" class="form-control" />
+                <span asp-validation-for="AdSoyad"></span>
+            </div>
+            <button type="submit" class="btn btn-klinik">Kaydet</button>
+            <a asp-action="ParolaDegistir" class="btn btn-outline-secondary">Parolayı değiştir</a>
+        </form>
+    </div>
+</div>
+<p class="small text-muted mt-3">
+    Kimliğiniz şifreli bir cookie ile taşınır (<code>.AspNetCore.Identity.Application</code>).
+    Rol bilgisi veritabanındadır; cookie'yi değiştirerek rol kazanılamaz.
+</p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,26 @@
+@*
+    Menünün sağı: giriş yapmış kullanıcıya adı ve Çıkış, yapmamışa Giriş ve Üye ol (Hafta 12 bölüm 5.5).
+    User cookie'den kurulur; view veritabanına gitmez.
+*@
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var rol = User.IsInRole(Tohum.Admin) ? "Admin" : User.IsInRole(Tohum.Veteriner) ? "Veteriner" : "Üye";
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Hesap" asp-action="Profil">
+                @User.Identity.Name <span class="badge bg-light text-dark ms-1">@rol</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            @* Çıkış bir FORM: POST + antiforgery token (Hafta 5, Hafta 12) *@
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
+                <button type="submit" class="nav-link btn btn-link">Çıkış</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item"><a class="nav-link" asp-controller="Hesap" asp-action="Giris">Giriş</a></li>
+        <li class="nav-item"><a class="nav-link" asp-controller="Hesap" asp-action="Kayit">Üye ol</a></li>
+    }
+</ul>

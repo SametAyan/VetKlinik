@@ -1,0 +1,99 @@
+@*
+    LAYOUT — her sayfada değişmeyen kısım: menü, mesajlar, alt bilgi (Hafta 3).
+    Menü kullanıcının ROLÜNE göre değişir. Ama bağlantıyı gizlemek yetki DEĞİLDİR:
+    asıl kilit action'lardaki [Authorize(Roles = …)] ve sorgulardaki sahiplik süzgecidir.
+*@
+@inject IConfiguration Ayarlar
+@{
+    var klinikAdi = Ayarlar["Klinik:Ad"] ?? "Veteriner Kliniği";
+    var girisli = User.Identity?.IsAuthenticated == true;
+    var admin = User.IsInRole(Tohum.Admin);
+    var vet = User.IsInRole(Tohum.Veteriner);
+    var uye = User.IsInRole(Tohum.Uye);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — @klinikAdi</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-klinik shadow-sm">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">🐾 @klinikAdi</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                        aria-controls="menu" aria-expanded="false" aria-label="Menüyü aç">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="menu">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
+
+                        @if (uye)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Hayvan" asp-action="Index">Hayvanlarım</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+                        }
+                        @if (vet)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Randevu" asp-action="Takvim">Takvimim</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Hayvan" asp-action="Index">Hastalarım</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Veteriner" asp-action="Musaitligim">Müsaitliğim</a></li>
+                        }
+                        @if (admin)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yönetim</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">Panel</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-controller="Randevu" asp-action="Index" asp-route-kapsam="hepsi">Randevular</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Randevu" asp-action="Takvim">Hekim takvimi</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Hayvan" asp-action="Index">Evcil hayvanlar</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Kullanicilar">Kullanıcılar</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Uzmanlik" asp-action="Index">Uzmanlık alanları</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Klinik" asp-action="CalismaSaatleri">Çalışma saatleri</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Rapor">Raporlar ve grafikler</a></li>
+                                </ul>
+                            </li>
+                        }
+                    </ul>
+
+                    @if (uye || admin || !girisli)
+                    {
+                        <a class="btn btn-warning btn-sm me-lg-3 my-2 my-lg-0" asp-controller="Randevu" asp-action="Al">+ Randevu al</a>
+                    }
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container py-4 flex-grow-1">
+        <partial name="_Mesajlar" />
+        @RenderBody()
+    </main>
+
+    <footer class="border-top py-3 bg-white">
+        <div class="container small text-muted d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; 2026 @klinikAdi · @Ayarlar["Klinik:Adres"] · @Ayarlar["Klinik:Telefon"]</span>
+            <span>Web Programlama dönem projesi · ASP.NET Core MVC (.NET 10)</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

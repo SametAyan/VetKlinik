@@ -1,0 +1,15 @@
+@* PRG'den sonra gösterilecek tek seferlik mesajlar: TempData bir SONRAKİ isteğe kadar yaşar (Hafta 4). *@
+@if (TempData["Mesaj"] is string mesaj)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mesaj
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @hata
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}

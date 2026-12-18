@@ -1,0 +1,14 @@
+@* Randevu durumunu renkli bir rozet olarak çizer. Tek yerde: renk değişirse tek dosya değişir. *@
+@model RandevuDurumu
+@{
+    var (renk, metin) = Model switch
+    {
+        RandevuDurumu.Bekliyor    => ("warning text-dark", "Bekliyor"),
+        RandevuDurumu.Onaylandi   => ("primary", "Onaylandı"),
+        RandevuDurumu.Tamamlandi  => ("success", "Tamamlandı"),
+        RandevuDurumu.Reddedildi  => ("danger", "Reddedildi"),
+        RandevuDurumu.IptalEdildi => ("secondary", "İptal edildi"),
+        _ => ("light text-dark", Model.ToString())
+    };
+}
+<span class="badge bg-@renk">@metin</span>

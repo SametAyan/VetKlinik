@@ -1,0 +1,144 @@
+@using VetKlinik.Dtos
+@inject IConfiguration Ayarlar
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var hizmetler = (List<Hizmet>)ViewData["Hizmetler"]!;
+    var hekimler = (List<Veteriner>)ViewData["Hekimler"]!;
+    var saatler = ((List<CalismaSaati>)ViewData["Saatler"]!).OrderBy(c => ((int)c.Gun + 6) % 7).ToList();
+}
+
+<section class="vitrin p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-md-8">
+            <h1 class="display-6 fw-semibold">@Ayarlar["Klinik:Ad"]</h1>
+            <p class="lead mb-4">Evcil dostunuz için online randevu, aşı takvimi ve muayene geçmişi tek yerde.</p>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <p class="mb-3">
+                    Yaklaşan randevu: <strong>@ViewData["YaklasanSayisi"]</strong>
+                    · Onay bekleyen: <strong>@ViewData["BekleyenSayisi"]</strong>
+                </p>
+                @if (User.IsInRole(Tohum.Veteriner))
+                {
+                    <a class="btn btn-light btn-lg" asp-controller="Randevu" asp-action="Index" asp-route-durum="Bekliyor">Onay bekleyenler</a>
+                }
+                else if (User.IsInRole(Tohum.Admin))
+                {
+                    <a class="btn btn-light btn-lg" asp-controller="Admin" asp-action="Index">Yönetim paneli</a>
+                }
+                else
+                {
+                    <a class="btn btn-light btn-lg me-2" asp-controller="Randevu" asp-action="Al">Randevu al</a>
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Hayvan" asp-action="Index">Hayvanlarım</a>
+                }
+            }
+            else
+            {
+                <a class="btn btn-light btn-lg me-2" asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+            }
+        </div>
+        <div class="col-md-4">
+            <div class="bg-white text-dark rounded-3 p-3">
+                <h2 class="h6 text-klinik mb-2">Çalışma saatleri</h2>
+                <table class="table table-sm mb-0 small">
+                    @foreach (var c in saatler)
+                    {
+                        <tr>
+                            <td>@RandevuServisi.GunAdi(c.Gun)</td>
+                            <td class="text-end">@(c.Kapali ? "Kapalı" : $"{c.Acilis:HH\\:mm} – {c.Kapanis:HH\\:mm}")</td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (ViewData["Hatirlatmalar"] is List<AsiHatirlatmaDto> hatirlatmalar && ViewData["SiradakiRandevular"] is List<Randevu> siradakiler)
+{
+    <div class="row g-3 mb-5">
+        <div class="col-lg-6">
+            <div class="card kart h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-klinik">💉 Aşı hatırlatmaları (30 gün)</h2>
+                    @if (hatirlatmalar.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Yaklaşan ya da geciken aşı yok.</p>
+                    }
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var h in hatirlatmalar)
+                        {
+                            <li class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <span><a asp-controller="Hayvan" asp-action="Detay" asp-route-id="@h.HayvanId">@h.HayvanAdi</a> · @h.AsiAdi</span>
+                                <span class="badge @(h.Gecikti ? "bg-danger" : "bg-info text-dark")">@DateOnly.Parse(h.Tarih).ToString("dd.MM.yyyy") · @h.Durum</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card kart h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-klinik">📅 Sıradaki randevularınız</h2>
+                    @if (siradakiler.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Yaklaşan randevunuz yok. <a asp-controller="Randevu" asp-action="Al">Randevu alın.</a></p>
+                    }
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var r in siradakiler)
+                        {
+                            <li class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <a asp-controller="Randevu" asp-action="Detay" asp-route-id="@r.Id" class="text-decoration-none">
+                                    <strong>@r.Baslangic.ToString("dd.MM HH:mm")</strong> · @r.EvcilHayvan?.Ad · @r.Hizmet?.Ad · @r.Veteriner?.AdSoyad
+                                </a>
+                                <partial name="_DurumRozeti" model="r.Durum" />
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<h2 class="h4 mb-3">Hizmetlerimiz</h2>
+<div class="row g-3 mb-5">
+    @foreach (var h in hizmetler)
+    {
+        <div class="col-sm-6 col-lg-4">
+            <div class="card kart h-100">
+                <div class="card-body">
+                    <h3 class="h6 card-title">@h.Ad</h3>
+                    <p class="card-text small text-muted">@h.Aciklama</p>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">@h.SureDakika dk</span>
+                    <span class="fw-semibold">@h.Ucret.ToString("N0") TL</span>
+                    <a class="btn btn-sm btn-outline-klinik" asp-controller="Randevu" asp-action="Al" asp-route-hizmetId="@h.Id">Randevu</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<h2 class="h4 mb-3">Veteriner hekimlerimiz</h2>
+<div class="row g-3">
+    @foreach (var v in hekimler)
+    {
+        <div class="col-md-4">
+            <a class="card kart h-100 text-decoration-none text-dark" asp-controller="Veteriner" asp-action="Detay" asp-route-id="@v.Id">
+                <div class="card-body">
+                    <h3 class="h6 mb-1">@v.Unvan @v.AdSoyad</h3>
+                    <div>
+                        @foreach (var u in v.Uzmanliklar)
+                        {
+                            <span class="badge rounded-pill bg-light text-dark border me-1">@u.Ad</span>
+                        }
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
+</div>

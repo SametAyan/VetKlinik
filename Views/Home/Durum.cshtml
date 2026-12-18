@@ -1,0 +1,22 @@
+@{
+    var kod = (int)ViewData["Kod"]!;
+    ViewData["Title"] = kod == 404 ? "Bulunamadı" : $"Hata {kod}";
+}
+<div class="text-center py-5">
+    <div class="display-1 text-klinik">@kod</div>
+    @if (kod == 404)
+    {
+        <h1 class="h4">Aradığınız sayfa ya da kayıt bulunamadı.</h1>
+        <p class="text-muted">Kayıt silinmiş olabilir ya da bu kayda erişim yetkiniz yok.</p>
+    }
+    else if (kod == 429)
+    {
+        <h1 class="h4">Çok fazla deneme yaptınız.</h1>
+        <p class="text-muted">Güvenlik nedeniyle bir dakika bekleyip yeniden deneyin.</p>
+    }
+    else
+    {
+        <h1 class="h4">İsteğiniz tamamlanamadı.</h1>
+    }
+    <a class="btn btn-klinik mt-3" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+</div>
