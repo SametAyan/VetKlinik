@@ -1,0 +1,52 @@
+@model List<Kullanici>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var roller = (Dictionary<string, string>)ViewData["Roller"]!;
+    var hayvanSayilari = (Dictionary<string, int>)ViewData["HayvanSayilari"]!;
+    var benimId = User.Istekci().KullaniciId;
+}
+<h1 class="h4 mb-3">Kullanıcılar</h1>
+<div class="card kart">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead class="table-light">
+                <tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th class="text-center">Evcil hayvan</th><th>Durum</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var k in Model)
+                {
+                    var rol = roller.GetValueOrDefault(k.Id) ?? "—";
+                    var admin = rol.Contains(Tohum.Admin);
+                    var kilitli = k.LockoutEnd is not null && k.LockoutEnd > DateTimeOffset.UtcNow;
+                    <tr>
+                        <td>@k.AdSoyad</td>
+                        <td>@k.Email</td>
+                        <td>@rol</td>
+                        <td class="text-center">@hayvanSayilari.GetValueOrDefault(k.Id)</td>
+                        <td>@(kilitli ? Html.Raw("<span class=\"badge bg-danger\">Kilitli</span>") : Html.Raw("<span class=\"badge bg-success\">Aktif</span>"))</td>
+                        <td class="text-end text-nowrap">
+                            @if (k.Id != benimId)
+                            {
+                                <form asp-action="YoneticiYetkisi" asp-route-id="@k.Id" asp-route-ver="@(!admin)" method="post" class="d-inline"
+                                      data-onay="@(admin ? $"{k.Email} yönetici yetkisini kaybetsin mi?" : $"{k.Email} yönetici yapılsın mı?")">
+                                    <button type="submit" class="btn btn-sm @(admin ? "btn-outline-warning" : "btn-outline-secondary")">@(admin ? "Yöneticiliği al" : "Yönetici yap")</button>
+                                </form>
+                                <form asp-action="Kilit" asp-route-id="@k.Id" asp-route-kilitle="@(!kilitli)" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm @(kilitli ? "btn-outline-success" : "btn-outline-danger")">@(kilitli ? "Kilidi aç" : "Kilitle")</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">(siz)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2">
+    Parola hash'leri bu sayfada gösterilmez. Rol değişikliği kullanıcının bir sonraki girişinde geçerli olur:
+    rol claim'leri cookie'ye girişte yazılır.
+</p>

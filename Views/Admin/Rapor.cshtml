@@ -1,0 +1,208 @@
+@*
+    RAPORLAR — bu sayfanın HTML'inde veri YOK. Tablo ve grafikleri tarayıcı kurar:
+      $.getJSON('/api/raporlar/…') → JSON → tablo (jQuery) ve grafik (Chart.js)
+    Aynı JSON'u konsol istemcisi ve .http dosyası da alır: REST API'nin tüketicilerinden biri bu sayfa.
+    API yalnızca Admin'e açık; bu sayfa cookie ile, programlar token ile çağırır.
+*@
+@{
+    ViewData["Title"] = "Raporlar";
+    var bugun = DateTime.Today;
+}
+<h1 class="h4 mb-3">Raporlar ve grafikler</h1>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card kart"><div class="card-body"><div class="small text-muted">Randevu (seçili aralık)</div><div class="kart-sayi text-klinik" id="toplam-randevu">–</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card kart"><div class="card-body"><div class="small text-muted">Ciro (seçili aralık)</div><div class="kart-sayi text-klinik" id="toplam-ciro">–</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 mb-0">Aylara göre randevu ve ciro</h2>
+                    <select id="yil" class="form-select form-select-sm" style="width:auto">
+                        @for (var y = bugun.Year + 1; y >= bugun.Year - 2; y--)
+                        {
+                            <option value="@y" selected="@(y == bugun.Year)">@y</option>
+                        }
+                    </select>
+                </div>
+                <canvas id="grafik-aylik" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h2 class="h6">Randevu durumları</h2>
+                <canvas id="grafik-durum"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h2 class="h6">Hizmetlere göre ciro</h2>
+                <canvas id="grafik-hizmet" height="160"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h2 class="h6">Hekimlere göre randevu</h2>
+                <canvas id="grafik-hekim" height="160"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5">Hizmet türüne göre randevu sayısı ve ciro</h2>
+<form id="rapor-formu" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label for="baslangic" class="form-label small">Başlangıç</label>
+        <input type="date" id="baslangic" class="form-control" value="@(new DateTime(bugun.Year, 1, 1).ToString("yyyy-MM-dd"))" />
+    </div>
+    <div class="col-auto">
+        <label for="bitis" class="form-label small">Bitiş</label>
+        <input type="date" id="bitis" class="form-control" value="@bugun.AddMonths(3).ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-klinik">Getir</button></div>
+    <div class="col-auto"><a id="csv" class="btn btn-outline-klinik" href="#">CSV indir (Excel)</a></div>
+    <div class="col-auto small text-muted"><code id="istek"></code></div>
+</form>
+
+<div class="card kart">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead class="table-light">
+                <tr><th>Hizmet</th><th class="text-end">Randevu</th><th class="text-end">Tamamlanan</th><th class="text-end">Ciro</th><th style="width:30%"></th></tr>
+            </thead>
+            <tbody id="satirlar"><tr><td colspan="5" class="text-muted text-center py-4">Yükleniyor…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2">Ciro yalnızca <strong>tamamlanan</strong> randevuların, randevu anındaki ücretinden hesaplanır. Reddedilen ve iptal edilen randevular randevu sayısına ve ciroya girmez.</p>
+
+@section Scripts {
+    @* Chart.js — grafik kütüphanesi (CDN). İnternet yoksa grafikler çizilmez, tablo yine çalışır. *@
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        $(function () {
+            const tl = n => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+            const renk = getComputedStyle(document.documentElement).getPropertyValue('--klinik').trim() || '#0f766e';
+            const grafikVar = typeof window.Chart !== 'undefined';
+            const grafikler = {};
+
+            // Aynı canvas'a ikinci kez çizmeden önce eskisini yok et
+            function ciz(id, ayar) {
+                if (!grafikVar) return;
+                if (grafikler[id]) grafikler[id].destroy();
+                grafikler[id] = new Chart(document.getElementById(id), ayar);
+            }
+
+            function hata(xhr) {
+                const h = xhr.responseJSON && xhr.responseJSON.errors;
+                return h ? Object.values(h).flat().join(' ') : 'Rapor alınamadı (' + xhr.status + ').';
+            }
+
+            // 1) Aylık: GET /api/raporlar/aylik?yil=2026 → çift eksenli grafik (çubuk: randevu, çizgi: ciro)
+            function aylik() {
+                $.getJSON('/api/raporlar/aylik', { yil: $('#yil').val() }).done(function (veri) {
+                    ciz('grafik-aylik', {
+                        data: {
+                            labels: veri.map(x => x.ayAdi.substring(0, 3)),
+                            datasets: [
+                                { type: 'bar', label: 'Randevu', data: veri.map(x => x.randevuSayisi), backgroundColor: renk + '99', yAxisID: 'y' },
+                                { type: 'line', label: 'Ciro (TL)', data: veri.map(x => x.ciro), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: .3, yAxisID: 'y1' }
+                            ]
+                        },
+                        options: {
+                            scales: {
+                                y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Randevu' } },
+                                y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'TL' } }
+                            }
+                        }
+                    });
+                });
+            }
+
+            // 2) Durum dağılımı: GET /api/raporlar/durumlar → halka grafik
+            $.getJSON('/api/raporlar/durumlar').done(function (veri) {
+                const adlar = { Bekliyor: 'Bekliyor', Onaylandi: 'Onaylandı', Tamamlandi: 'Tamamlandı', Reddedildi: 'Reddedildi', IptalEdildi: 'İptal' };
+                ciz('grafik-durum', {
+                    type: 'doughnut',
+                    data: {
+                        labels: veri.map(x => adlar[x.durum] || x.durum),
+                        datasets: [{ data: veri.map(x => x.sayi), backgroundColor: ['#facc15', '#0d6efd', '#198754', '#dc3545', '#6c757d'] }]
+                    },
+                    options: { plugins: { legend: { position: 'bottom' } } }
+                });
+            });
+
+            // 3) Hekimler: GET /api/raporlar/hekimler → yatay çubuk
+            $.getJSON('/api/raporlar/hekimler').done(function (veri) {
+                ciz('grafik-hekim', {
+                    type: 'bar',
+                    data: {
+                        labels: veri.map(x => x.veteriner),
+                        datasets: [
+                            { label: 'Randevu', data: veri.map(x => x.randevuSayisi), backgroundColor: renk + '99' },
+                            { label: 'Tamamlanan', data: veri.map(x => x.tamamlananSayisi), backgroundColor: renk }
+                        ]
+                    },
+                    options: { indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+                });
+            });
+
+            // 4) Hizmet raporu: tablo + grafik — GET /api/raporlar/hizmetler?baslangic=…&bitis=…
+            function hizmetRaporu(e) {
+                if (e) e.preventDefault();
+                const parametre = { baslangic: $('#baslangic').val(), bitis: $('#bitis').val() };
+                $('#istek').text('GET /api/raporlar/hizmetler?' + $.param(parametre));
+                $('#csv').attr('href', '/Admin/RaporCsv?' + $.param(parametre));
+                const $govde = $('#satirlar');
+
+                $.getJSON('/api/raporlar/hizmetler', parametre)
+                    .done(function (veri) {
+                        $('#toplam-randevu').text(veri.toplamRandevu);
+                        $('#toplam-ciro').text(tl(veri.toplamCiro));
+                        const enBuyuk = Math.max(1, ...veri.satirlar.map(x => x.ciro));
+
+                        // .text(): veritabanından gelen metin HTML olarak yorumlanmaz (XSS'e kapalı)
+                        $govde.empty();
+                        $.each(veri.satirlar, function (_, x) {
+                            $('<tr>')
+                                .append($('<td>').text(x.hizmet))
+                                .append($('<td class="text-end">').text(x.randevuSayisi))
+                                .append($('<td class="text-end">').text(x.tamamlananSayisi))
+                                .append($('<td class="text-end text-nowrap">').text(tl(x.ciro)))
+                                .append($('<td>').append($('<div class="rapor-cubuk">').css('width', (100 * x.ciro / enBuyuk) + '%')))
+                                .appendTo($govde);
+                        });
+
+                        ciz('grafik-hizmet', {
+                            type: 'bar',
+                            data: {
+                                labels: veri.satirlar.map(x => x.hizmet),
+                                datasets: [{ label: 'Ciro (TL)', data: veri.satirlar.map(x => x.ciro), backgroundColor: renk }]
+                            },
+                            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                        });
+                    })
+                    .fail(function (xhr) {
+                        $govde.empty().append($('<tr>').append($('<td colspan="5" class="text-danger text-center py-4">').text(hata(xhr))));
+                    });
+            }
+
+            if (!grafikVar) {
+                $('canvas').replaceWith($('<p class="small text-muted mb-0">').text('Grafik kütüphanesi yüklenemedi (internet bağlantısı?). Tablo aşağıda.'));
+            }
+            $('#yil').on('change', aylik);
+            $('#rapor-formu').on('submit', hizmetRaporu);
+            aylik();
+            hizmetRaporu();
+        });
+    </script>
+}

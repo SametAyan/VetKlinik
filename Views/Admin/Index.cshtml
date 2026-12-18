@@ -1,0 +1,93 @@
+@{
+    ViewData["Title"] = "Yönetim paneli";
+    var bekleyenler = (List<Randevu>)ViewData["Bekleyenler"]!;
+    var asilar = (List<AsiKaydi>)ViewData["YaklasanAsilar"]!;
+}
+<h1 class="h4 mb-3">Yönetim paneli</h1>
+
+<div class="row g-3 mb-4">
+    @foreach (var (baslik, deger, link) in new[]
+    {
+        ("Onay bekleyen", ViewData["BekleyenSayisi"]!.ToString(), Url.Action("Index", "Randevu", new { durum = "Bekliyor", kapsam = "hepsi" })),
+        ("Bugünkü randevu", ViewData["BugunSayisi"]!.ToString(), Url.Action("Index", "Randevu")),
+        ("Bu ayın cirosu", ((decimal)ViewData["AyCirosu"]!).ToString("N0") + " TL", Url.Action("Rapor", "Admin")),
+        ("Evcil hayvan", ViewData["HayvanSayisi"]!.ToString(), Url.Action("Index", "Hayvan")),
+        ("Üye", ViewData["UyeSayisi"]!.ToString(), Url.Action("Kullanicilar", "Admin")),
+        ("Veteriner", ViewData["VeterinerSayisi"]!.ToString(), Url.Action("Index", "Veteriner")),
+    })
+    {
+        <div class="col-6 col-md-4 col-xl-2">
+            <a href="@link" class="card kart h-100 text-decoration-none text-dark">
+                <div class="card-body">
+                    <div class="small text-muted">@baslik</div>
+                    <div class="kart-sayi text-klinik mt-1">@deger</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h2 class="h6">Onay bekleyen randevular</h2>
+                @if (bekleyenler.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Onay bekleyen randevu yok.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        @foreach (var r in bekleyenler)
+                        {
+                            <tr>
+                                <td class="text-nowrap"><a asp-controller="Randevu" asp-action="Detay" asp-route-id="@r.Id">@r.Baslangic.ToString("dd.MM HH:mm")</a></td>
+                                <td>@r.EvcilHayvan?.Ad</td>
+                                <td class="small">@r.Hizmet?.Ad</td>
+                                <td class="small">@r.Veteriner?.AdSoyad</td>
+                                <td class="text-end text-nowrap">
+                                    @if (r.Baslangic > DateTime.Now)
+                                    {
+                                        <form asp-controller="Randevu" asp-action="Onayla" asp-route-id="@r.Id" asp-route-donus="/Admin" method="post" class="d-inline">
+                                            <button class="btn btn-sm btn-success">Onayla</button>
+                                        </form>
+                                    }
+                                    <a class="btn btn-sm btn-outline-danger" asp-controller="Randevu" asp-action="Detay" asp-route-id="@r.Id" asp-fragment="ret">Reddet</a>
+                                </td>
+                            </tr>
+                        }
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h2 class="h6">30 gün içinde dozu gelen aşılar</h2>
+                @if (asilar.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Yaklaşan aşı yok.</p>
+                }
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var a in asilar)
+                    {
+                        <li class="d-flex justify-content-between border-bottom py-1">
+                            <span><a asp-controller="Hayvan" asp-action="Detay" asp-route-id="@a.EvcilHayvanId">@a.EvcilHayvan?.Ad</a> · @a.AsiAdi <span class="text-muted">(@a.EvcilHayvan?.Sahip?.AdSoyad)</span></span>
+                            <span class="text-nowrap">@a.SonrakiDozTarihi?.ToString("dd.MM.yyyy")</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a class="btn btn-outline-klinik" asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
+    <a class="btn btn-outline-klinik" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
+    <a class="btn btn-outline-klinik" asp-controller="Uzmanlik" asp-action="Index">Uzmanlıklar</a>
+    <a class="btn btn-outline-klinik" asp-controller="Klinik" asp-action="CalismaSaatleri">Çalışma saatleri</a>
+    <a class="btn btn-outline-klinik" asp-controller="Admin" asp-action="Rapor">Hizmet / ciro raporu</a>
+</div>
