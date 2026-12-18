@@ -1,0 +1,21 @@
+# Derleme çıktıları
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Veritabanı depoya konmaz: migration'lar (şemanın tarifi) depodadır,
+# veritabanı her bilgisayarda Update-Database ile o tariften kurulur (Hafta 10).
+*.db
+*.db-shm
+*.db-wal
+
+# Kullanıcıların yüklediği hayvan fotoğrafları
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+# Gizli ayarlar (bağlantı dizesi parolaları, API anahtarları) depoya konmaz
+appsettings.*.local.json
+secrets.json
