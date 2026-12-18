@@ -1,0 +1,185 @@
+@using VetKlinik.Dtos
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    var takvim = (AsiTakvimiDto)ViewData["Takvim"]!;
+    var kilolar = (List<KiloDto>)ViewData["Kilolar"]!;
+    var randevular = (List<Randevu>)ViewData["Randevular"]!;
+    var duzenleyebilir = (bool)ViewData["DuzenleyebilirMi"]!;
+    var uye = User.IsInRole(Tohum.Uye);
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hayvanlar</a></li><li class="breadcrumb-item active">@Model.Ad</li></ol></nav>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card kart">
+            @if (Model.FotografYolu is not null)
+            {
+                <img src="@Model.FotografYolu" class="hayvan-foto" style="height:240px" alt="@Model.Ad" />
+            }
+            <div class="card-body">
+                <h1 class="h4">@Model.Ad</h1>
+                <dl class="row small mb-0">
+                    <dt class="col-5">Tür</dt><dd class="col-7">@Model.Tur</dd>
+                    <dt class="col-5">Irk</dt><dd class="col-7">@(Model.Irk ?? "—")</dd>
+                    <dt class="col-5">Doğum tarihi</dt><dd class="col-7">@Model.DogumTarihi.ToString("dd.MM.yyyy") (@HayvanServisi.YasMetni(Model.DogumTarihi))</dd>
+                    <dt class="col-5">Kilo</dt><dd class="col-7">@Model.Kilo.ToString("0.##") kg</dd>
+                    <dt class="col-5">Sahibi</dt><dd class="col-7">@Model.Sahip?.AdSoyad</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                @if (uye)
+                {
+                    <a class="btn btn-sm btn-klinik" asp-controller="Randevu" asp-action="Al" asp-route-hayvanId="@Model.Id">Randevu al</a>
+                }
+                @if (duzenleyebilir)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
+                    <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@Model.Id">Sil</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card kart mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 mb-0">Aşı takvimi</h2>
+                    <a class="btn btn-sm btn-outline-klinik" asp-controller="Asi" asp-action="Ekle" asp-route-hayvanId="@Model.Id">+ Aşı kaydı</a>
+                </div>
+
+                @foreach (var a in takvim.Geciken)
+                {
+                    <div class="alert alert-danger py-2 mb-2">⚠ <strong>@a.AsiAdi</strong> dozu gecikti: @DateOnly.Parse(a.SonrakiDozTarihi!).ToString("dd.MM.yyyy") (@a.Durum)</div>
+                }
+                @foreach (var a in takvim.Yaklasan.Take(3))
+                {
+                    <div class="alert alert-info py-2 mb-2">💉 Sıradaki: <strong>@a.AsiAdi</strong> — @DateOnly.Parse(a.SonrakiDozTarihi!).ToString("dd.MM.yyyy") (@a.Durum)</div>
+                }
+
+                @if (Model.Asilar.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Henüz aşı kaydı yok.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Aşı</th><th>Yapıldı</th><th>Sonraki doz</th><th>Not</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var a in Model.Asilar.OrderByDescending(a => a.YapildigiTarih))
+                                {
+                                    <tr>
+                                        <td>@a.AsiAdi</td>
+                                        <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                                        <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
+                                        <td class="small text-muted">@a.Not</td>
+                                        <td class="text-end text-nowrap">
+                                            <a class="btn btn-sm btn-link p-0 me-2" asp-controller="Asi" asp-action="Duzenle" asp-route-id="@a.Id">Düzenle</a>
+                                            <form asp-controller="Asi" asp-action="Sil" asp-route-id="@a.Id" method="post" class="d-inline" data-onay="@a.AsiAdi kaydı silinsin mi?">
+                                                <button type="submit" class="btn btn-sm btn-link text-danger p-0">Sil</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card kart mb-3">
+            <div class="card-body">
+                <h2 class="h5">Kilo takibi</h2>
+                @if (kilolar.Count >= 2)
+                {
+                    <canvas id="kilo-grafigi" height="90" class="mb-3"></canvas>
+                }
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Tarih</th><th class="text-end">Kilo</th><th>Not</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var k in kilolar.AsEnumerable().Reverse())
+                                {
+                                    <tr>
+                                        <td>@DateOnly.Parse(k.Tarih).ToString("dd.MM.yyyy")</td>
+                                        <td class="text-end">@k.Kilo.ToString("0.##") kg</td>
+                                        <td class="small text-muted">@k.Not</td>
+                                        <td class="text-end">
+                                            @if (kilolar.Count > 1)
+                                            {
+                                                <form asp-action="KiloSil" asp-route-id="@Model.Id" asp-route-olcumId="@k.Id" method="post" class="d-inline" data-onay="Bu ölçüm silinsin mi?">
+                                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0">Sil</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-md-5">
+                        <form asp-action="KiloEkle" asp-route-id="@Model.Id" method="post" class="border rounded p-2">
+                            <div class="small fw-semibold mb-1">Yeni ölçüm</div>
+                            <input type="date" name="Tarih" class="form-control form-control-sm mb-1" value="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            <input type="text" name="Kilo" class="form-control form-control-sm mb-1" inputmode="decimal" placeholder="Kilo (kg), ör. 4,3" required />
+                            <input type="text" name="Not" class="form-control form-control-sm mb-2" maxlength="100" placeholder="Not (isteğe bağlı)" />
+                            <button type="submit" class="btn btn-sm btn-klinik w-100">Ekle</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card kart">
+            <div class="card-body">
+                <h2 class="h5">Randevu ve muayene geçmişi</h2>
+                @if (randevular.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Henüz randevu yok.</p>
+                }
+                @foreach (var r in randevular)
+                {
+                    <div class="border-bottom py-2">
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
+                            <a asp-controller="Randevu" asp-action="Detay" asp-route-id="@r.Id" class="text-decoration-none">
+                                <strong>@r.Baslangic.ToString("dd.MM.yyyy HH:mm")</strong> · @r.Hizmet?.Ad · @r.Veteriner?.AdSoyad
+                            </a>
+                            <partial name="_DurumRozeti" model="r.Durum" />
+                        </div>
+                        @if (r.MuayeneNotu is not null)
+                        {
+                            <div class="small text-muted mt-1">📝 @r.MuayeneNotu</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @if (kilolar.Count >= 2)
+    {
+        @* Kilo grafiği: veri sunucuda JSON'a çevrilir. JsonSerializer < > & karakterlerini kaçışlar (\u003C),
+           bu yüzden bir nottaki "</script>" sayfayı bozamaz. *@
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+        <script>
+            $(function () {
+                if (typeof Chart === 'undefined') { $('#kilo-grafigi').remove(); return; }
+                const veri = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(kilolar.Select(x => new { t = x.Tarih, k = x.Kilo })));
+                new Chart(document.getElementById('kilo-grafigi'), {
+                    type: 'line',
+                    data: {
+                        labels: veri.map(x => x.t.split('-').reverse().join('.')),
+                        datasets: [{ label: 'Kilo (kg)', data: veri.map(x => x.k), borderColor: '#0f766e', backgroundColor: '#0f766e', tension: .3 }]
+                    },
+                    options: { plugins: { legend: { display: false } } }
+                });
+            });
+        </script>
+    }
+}

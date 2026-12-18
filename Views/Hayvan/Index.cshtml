@@ -1,0 +1,61 @@
+@model List<EvcilHayvan>
+@{
+    var i = User.Istekci();
+    ViewData["Title"] = i.Admin ? "Evcil hayvanlar" : i.Veteriner ? "Hastalarım" : "Hayvanlarım";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0">@ViewData["Title"]</h1>
+    <div class="d-flex gap-2">
+        @if (!i.Uye)
+        {
+            <form method="get" asp-action="Index" class="d-flex gap-2">
+                <input type="search" name="ara" value="@ViewData["Ara"]" class="form-control" placeholder="Hayvan ya da sahip ara" />
+                <button class="btn btn-outline-secondary">Ara</button>
+            </form>
+        }
+        @if (i.Uye)
+        {
+            <a class="btn btn-klinik" asp-action="Ekle">+ Evcil hayvan ekle</a>
+        }
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        @if (i.Uye)
+        {
+            <text>Henüz evcil hayvanınız yok. <a asp-action="Ekle">İlk dostunuzu ekleyin.</a></text>
+        }
+        else
+        {
+            <text>Kayıt bulunamadı.</text>
+        }
+    </div>
+}
+
+<div class="row g-3">
+    @foreach (var h in Model)
+    {
+        <div class="col-sm-6 col-lg-4 col-xl-3">
+            <a class="card kart h-100 text-decoration-none text-dark" asp-action="Detay" asp-route-id="@h.Id">
+                @if (h.FotografYolu is not null)
+                {
+                    <img src="@h.FotografYolu" class="hayvan-foto" alt="@h.Ad" />
+                }
+                else
+                {
+                    <div class="hayvan-foto-bos">@(h.Tur switch { "Kedi" => "🐱", "Köpek" => "🐶", "Kuş" => "🐦", "Tavşan" => "🐰", "Hamster" => "🐹", "Balık" => "🐟", "Sürüngen" => "🦎", _ => "🐾" })</div>
+                }
+                <div class="card-body">
+                    <h2 class="h6 mb-1">@h.Ad</h2>
+                    <div class="small text-muted">@h.Tur@(h.Irk is null ? "" : " · " + h.Irk) · @HayvanServisi.YasMetni(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg</div>
+                    @if (!i.Uye)
+                    {
+                        <div class="small mt-1">Sahibi: @h.Sahip?.AdSoyad</div>
+                    }
+                </div>
+            </a>
+        </div>
+    }
+</div>

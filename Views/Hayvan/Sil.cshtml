@@ -1,0 +1,14 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = $"{Model.Ad} — sil";
+}
+<h1 class="h4 mb-3">@Model.Ad silinsin mi?</h1>
+<div class="card kart" style="max-width: 36rem">
+    <div class="card-body">
+        <p>@Model.Ad ile birlikte <strong>@ViewData["AsiSayisi"] aşı kaydı</strong> ve <strong>@ViewData["RandevuSayisi"] randevu</strong> kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-danger">Evet, sil</button>
+        </form>
+        <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+    </div>
+</div>

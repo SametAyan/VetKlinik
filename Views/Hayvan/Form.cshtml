@@ -1,0 +1,72 @@
+@*
+    Ekle ve Düzenle aynı form. Dosya yüklemek için enctype="multipart/form-data" ŞART:
+    yoksa tarayıcı dosyayı göndermez, IFormFile null bağlanır ve hata da çıkmaz.
+*@
+@model HayvanVM
+@{
+    var id = ViewContext.RouteData.Values["id"];
+    var duzenle = id is not null;
+    ViewData["Title"] = duzenle ? $"{Model.Ad} — düzenle" : "Evcil hayvan ekle";
+    var turler = HayvanVM.Turler.Select(t => new SelectListItem(t, t));
+}
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<div class="card kart" style="max-width: 40rem">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <form asp-action="@(duzenle ? "Duzenle" : "Ekle")" asp-route-id="@id" method="post" enctype="multipart/form-data">
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Ad" class="form-label"></label>
+                    <input asp-for="Ad" class="form-control" />
+                    <span asp-validation-for="Ad"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Tur" class="form-label"></label>
+                    <select asp-for="Tur" asp-items="turler" class="form-select">
+                        <option value="">— seçin —</option>
+                    </select>
+                    <span asp-validation-for="Tur"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Irk" class="form-label"></label>
+                <input asp-for="Irk" class="form-control" placeholder="Ör. Tekir, Golden Retriever" />
+                <span asp-validation-for="Irk"></span>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="DogumTarihi" class="form-label"></label>
+                    <input asp-for="DogumTarihi" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="DogumTarihi"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Kilo" class="form-label"></label>
+                    <input asp-for="Kilo" class="form-control" type="text" inputmode="decimal" placeholder="Ör. 4,2" />
+                    <span asp-validation-for="Kilo"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Fotograf" class="form-label"></label>
+                <input asp-for="Fotograf" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                <div class="form-text">JPG, PNG ya da WEBP · en fazla 2 MB</div>
+                <span asp-validation-for="Fotograf"></span>
+            </div>
+            @if (Model.MevcutFotograf is not null)
+            {
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <img src="@Model.MevcutFotograf" alt="" style="height:64px;border-radius:.5rem" />
+                    <div class="form-check">
+                        <input asp-for="FotografKaldir" class="form-check-input" />
+                        <label asp-for="FotografKaldir" class="form-check-label"></label>
+                    </div>
+                </div>
+            }
+            <button type="submit" class="btn btn-klinik">Kaydet</button>
+            <a asp-action="@(duzenle ? "Detay" : "Index")" asp-route-id="@id" class="btn btn-link">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

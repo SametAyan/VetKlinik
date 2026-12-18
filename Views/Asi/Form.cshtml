@@ -1,0 +1,52 @@
+@model AsiVM
+@{
+    var id = ViewContext.RouteData.Values["id"];
+    var duzenle = ViewContext.RouteData.Values["action"]?.ToString() == "Duzenle";
+    ViewData["Title"] = $"{Model.HayvanAdi} — {(duzenle ? "aşı kaydını düzenle" : "aşı kaydı ekle")}";
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-controller="Hayvan" asp-action="Index">Hayvanlar</a></li>
+    <li class="breadcrumb-item"><a asp-controller="Hayvan" asp-action="Detay" asp-route-id="@Model.HayvanId">@Model.HayvanAdi</a></li>
+    <li class="breadcrumb-item active">Aşı kaydı</li>
+</ol></nav>
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<div class="card kart" style="max-width: 36rem">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <form asp-action="@(duzenle ? "Duzenle" : "Ekle")" asp-route-id="@(duzenle ? id : null)" asp-route-hayvanId="@(duzenle ? null : Model.HayvanId)" method="post">
+            <div class="mb-3">
+                <label asp-for="AsiAdi" class="form-label"></label>
+                <input asp-for="AsiAdi" class="form-control" list="asi-onerileri" />
+                <datalist id="asi-onerileri">
+                    <option value="Karma Aşı"></option><option value="Kuduz Aşısı"></option><option value="İç Parazit"></option>
+                    <option value="Dış Parazit"></option><option value="Lösemi (FeLV)"></option><option value="Bronşin"></option>
+                </datalist>
+                <span asp-validation-for="AsiAdi"></span>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="YapildigiTarih" class="form-label"></label>
+                    <input asp-for="YapildigiTarih" class="form-control" />
+                    <span asp-validation-for="YapildigiTarih"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="SonrakiDozTarihi" class="form-label"></label>
+                    <input asp-for="SonrakiDozTarihi" class="form-control" />
+                    <div class="form-text">Tek dozluk aşıda boş bırakın.</div>
+                    <span asp-validation-for="SonrakiDozTarihi"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Not" class="form-label"></label>
+                <input asp-for="Not" class="form-control" />
+                <span asp-validation-for="Not"></span>
+            </div>
+            <button type="submit" class="btn btn-klinik">Kaydet</button>
+            <a asp-controller="Hayvan" asp-action="Detay" asp-route-id="@Model.HayvanId" class="btn btn-link">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
