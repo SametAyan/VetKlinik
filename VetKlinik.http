@@ -1,0 +1,105 @@
+# VetKlinik API'sini Visual Studio'dan denemek (Hafta 13 bölüm 2.7).
+# Her request'in üstündeki "Send request" bağlantısına tıklayın. ### iki request'i ayırır.
+# Önce "Giriş" request'ini bir kez gönderin: token "giris" adıyla saklanır.
+
+@adres = http://localhost:5080
+
+### Sağlık kontrolü → 200 "Healthy"
+GET {{adres}}/saglik
+
+### Hizmetler (herkese açık) → 200
+GET {{adres}}/api/hizmetler
+
+### Olmayan hizmet → 404
+GET {{adres}}/api/hizmetler/999
+
+### Dermatoloji uzmanı hekimler (LINQ ile süzme) → 200
+GET {{adres}}/api/veterinerler?uzmanlikId=4
+
+### Genel Muayene için uygun hekim ve saatler (tarihi ileri bir güne çevirin) → 200
+GET {{adres}}/api/musaitlik?hizmetId=1&tarih=2026-12-22
+
+### Tarih eksik → 400 ProblemDetails
+GET {{adres}}/api/musaitlik?hizmetId=1
+
+### Token'sız → 401
+GET {{adres}}/api/hayvanlar
+
+### Giriş: response'taki accessToken "giris" adıyla saklanır
+# @name giris
+POST {{adres}}/api/hesap/login
+Content-Type: application/json
+
+{ "email": "ayse@vetklinik.test", "password": "Demo2026" }
+
+### Hayvanlarım → 200
+GET {{adres}}/api/hayvanlar
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### Pamuk'un aşı takvimi (Id'yi bir önceki cevaptan alın) → 200 · başkasının hayvanı → 404
+GET {{adres}}/api/hayvanlar/1/asilar
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### Pamuk'un kilo geçmişi → 200
+GET {{adres}}/api/hayvanlar/1/kilolar
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### Randevularım → 200
+GET {{adres}}/api/randevular
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### Randevu oluştur → 201 + Location · çakışırsa 400 ve nedeni
+POST {{adres}}/api/randevular
+Content-Type: application/json
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+{ "evcilHayvanId": 1, "hizmetId": 1, "veterinerId": 1, "baslangic": "2026-12-23T10:00" }
+
+### Content-Type yok → 415
+POST {{adres}}/api/randevular
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+{ "evcilHayvanId": 1 }
+
+### Rapor: üyenin token'ıyla → 403 (admin token'ıyla 200)
+GET {{adres}}/api/raporlar/hizmetler
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+### Admin girişi
+# @name admin
+POST {{adres}}/api/hesap/login
+Content-Type: application/json
+
+{ "email": "b221210402@sakarya.edu.tr", "password": "sau" }
+
+### Hizmet türüne göre randevu sayısı ve ciro → 200
+GET {{adres}}/api/raporlar/hizmetler?baslangic=2026-01-01&bitis=2026-12-31
+Authorization: Bearer {{admin.response.body.$.accessToken}}
+
+### Aylık randevu ve ciro → 200
+GET {{adres}}/api/raporlar/aylik?yil=2026
+Authorization: Bearer {{admin.response.body.$.accessToken}}
+
+### Randevu durumlarının dağılımı → 200
+GET {{adres}}/api/raporlar/durumlar
+Authorization: Bearer {{admin.response.body.$.accessToken}}
+
+### Hekim başına randevu ve ciro → 200
+GET {{adres}}/api/raporlar/hekimler
+Authorization: Bearer {{admin.response.body.$.accessToken}}
+
+### MCP: araç listesi (ham JSON-RPC). Token'sız → 401
+POST {{adres}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
+
+### MCP: asi_takvimi aracını çağır
+POST {{adres}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Authorization: Bearer {{giris.response.body.$.accessToken}}
+
+{ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "asi_takvimi", "arguments": { "hayvanAdi": "Pamuk" } } }
