@@ -345,7 +345,9 @@ GET /api/raporlar/hizmetler?baslangic=2026-01-01&bitis=2026-12-31
     { "hizmetId": 2, "hizmet": "Aşı Uygulaması", "randevuSayisi": 1, "tamamlananSayisi": 1, "ciro": 450.0 } ] }
 ```
 
-> 📸 *Ekran görüntüsü: `docs/ekran/api-http.png` (Visual Studio'da `.http` dosyası ile 201 cevabı)*
+![REST API: 201 Created, aynı saatte tekrar → 400, iptal → 204](docs/ekran/api-http.png)
+
+*Gerçek istekler: giriş → randevu oluştur (201) → aynı saat tekrar (400, çakışma nedeni) → iptal (204).*
 
 ## 9. MCP sunucusu
 
@@ -389,7 +391,9 @@ Uç: `POST /mcp` (Streamable HTTP, durumsuz). Kurulum `Program.cs`'tedir: `AddMc
   asi_takvimi("Maviş") → []   (başkasının hayvanı: boş)
 ```
 
-> 📸 *Ekran görüntüsü: `docs/ekran/mcp-inspector.png` (MCP Inspector'da `asi_takvimi` çağrısı)*
+![MCP: token olmadan 401, tools/list 9 araç, asi_takvimi çağrısı](docs/ekran/mcp.png)
+
+*`/mcp` ucuna tarayıcıdan gönderilen gerçek JSON-RPC çağrıları: token yoksa 401; `tools/list` 9 araç; `asi_takvimi("Pamuk")` takvimi döndürür, başka üyenin hayvanı `Maviş` için boş liste.*
 
 ## 10. Birim testleri
 
@@ -421,7 +425,7 @@ dotnet test
 | `SonKiloyuGuncelle_EnYeniTarihliOlcumuAlir` | Sonradan girilen eski tarihli ölçüm “son kilo” olmaz |
 | `KiloGecmisi_BaskasininHayvani_NullDoner` | **IDOR:** başkasının hayvanının kilo geçmişi görünmez |
 
-> 📸 *Ekran görüntüsü: `docs/ekran/testler.png` (Test Explorer'da bütün testler yeşil)*
+![dotnet test: 25 başarılı, 0 başarısız](docs/ekran/testler.png)
 
 ## 11. Güvenlik, loglama ve işletim
 
@@ -440,7 +444,7 @@ dotnet test
 |---|---|
 | Ana sayfa ![](docs/ekran/anasayfa.png) | Randevu al (saatler API'den) ![](docs/ekran/randevu-al.png) |
 | Çakışma uyarısı ![](docs/ekran/cakisma.png) | Evcil hayvan ve aşı takvimi ![](docs/ekran/hayvan-detay.png) |
-| Veteriner: onay ve muayene notu ![](docs/ekran/veteriner-randevular.png) | Admin paneli ![](docs/ekran/admin-panel.png) |
+| Veteriner: kendi randevuları ![](docs/ekran/veteriner-randevular.png) | Admin paneli ![](docs/ekran/admin-panel.png) |
 | Raporlar ve grafikler (jQuery + REST API + Chart.js) ![](docs/ekran/rapor.png) | IDOR denemesi → 404 ![](docs/ekran/idor-404.png) |
 | Hekimin haftalık takvimi ![](docs/ekran/takvim.png) | Üye ana sayfası: aşı hatırlatmaları ![](docs/ekran/hatirlatma.png) |
-| Kilo takibi grafiği ![](docs/ekran/kilo.png) | Test Explorer: bütün testler yeşil ![](docs/ekran/testler.png) |
+| Kilo takibi grafiği ![](docs/ekran/kilo.png) | `dotnet test`: 25/25 başarılı ![](docs/ekran/testler.png) |
