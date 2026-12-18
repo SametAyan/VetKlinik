@@ -1,0 +1,24 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Hekim sil";
+    var randevuSayisi = (int)ViewData["RandevuSayisi"]!;
+}
+<h1 class="h4 mb-3">Hekim sil</h1>
+<div class="card kart" style="max-width: 36rem">
+    <div class="card-body">
+        <p><strong>@Model.Unvan @Model.AdSoyad</strong></p>
+        @if (randevuSayisi > 0)
+        {
+            <div class="alert alert-warning">Bu hekimin @randevuSayisi randevu kaydı var. Hasta geçmişi korunmalı; hekim silinemez.</div>
+            <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-secondary">Geri dön</a>
+        }
+        else
+        {
+            <p>Hekim, müsaitlik saatleri ve giriş hesabı silinsin mi? Bu işlem geri alınamaz.</p>
+            <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-danger">Evet, sil</button>
+            </form>
+            <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+        }
+    </div>
+</div>

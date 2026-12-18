@@ -1,0 +1,88 @@
+@model MusaitlikVM
+@{
+    var vet = (Veteriner)ViewData["Vet"]!;
+    var klinik = ((List<CalismaSaati>)ViewData["Klinik"]!).OrderBy(c => ((int)c.Gun + 6) % 7).ToList();
+    ViewData["Title"] = $"{vet.AdSoyad} — müsaitlik";
+    var gunSecenekleri = klinik.Where(c => !c.Kapali)
+        .Select(c => new SelectListItem(RandevuServisi.GunAdi(c.Gun), c.Gun.ToString()));
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index">Veterinerler</a></li>
+    <li class="breadcrumb-item"><a asp-action="Detay" asp-route-id="@vet.Id">@vet.AdSoyad</a></li>
+    <li class="breadcrumb-item active">Müsaitlik</li>
+</ol></nav>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card kart">
+            <div class="card-body">
+                <h1 class="h5">Haftalık müsaitlik aralıkları</h1>
+                <p class="small text-muted">Hayvan sahipleri yalnızca bu aralıklara randevu alabilir. Hizmet süresi aralığın sonuna sığmalıdır. Aralığı silmek mevcut randevuları etkilemez.</p>
+                <table class="table table-sm">
+                    <thead><tr><th>Gün</th><th>Başlangıç</th><th>Bitiş</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var m in vet.Musaitlikler.OrderBy(m => ((int)m.Gun + 6) % 7).ThenBy(m => m.Baslangic))
+                        {
+                            <tr>
+                                <td>@RandevuServisi.GunAdi(m.Gun)</td>
+                                <td>@m.Baslangic.ToString("HH:mm")</td>
+                                <td>@m.Bitis.ToString("HH:mm")</td>
+                                <td class="text-end">
+                                    <form asp-action="MusaitlikSil" asp-route-id="@vet.Id" asp-route-musaitlikId="@m.Id" method="post" data-onay="Bu aralık silinsin mi?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card kart mb-3">
+            <div class="card-body">
+                <h2 class="h6">Aralık ekle</h2>
+                <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+                <form asp-action="Musaitlik" asp-route-id="@vet.Id" method="post">
+                    <div class="mb-2">
+                        <label asp-for="Gun" class="form-label"></label>
+                        <select asp-for="Gun" asp-items="gunSecenekleri" class="form-select">
+                            <option value="">— gün seçin —</option>
+                        </select>
+                        <span asp-validation-for="Gun"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <label asp-for="Baslangic" class="form-label"></label>
+                            <input asp-for="Baslangic" type="time" step="900" class="form-control" />
+                            <span asp-validation-for="Baslangic"></span>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <label asp-for="Bitis" class="form-label"></label>
+                            <input asp-for="Bitis" type="time" step="900" class="form-control" />
+                            <span asp-validation-for="Bitis"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-klinik mt-2">Ekle</button>
+                </form>
+            </div>
+        </div>
+        <div class="card kart">
+            <div class="card-body small">
+                <h2 class="h6">Kliniğin çalışma saatleri</h2>
+                @foreach (var c in klinik)
+                {
+                    <div class="d-flex justify-content-between">
+                        <span>@RandevuServisi.GunAdi(c.Gun)</span>
+                        <span>@(c.Kapali ? "Kapalı" : $"{c.Acilis:HH\\:mm} – {c.Kapanis:HH\\:mm}")</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

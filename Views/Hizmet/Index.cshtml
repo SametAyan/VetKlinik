@@ -1,0 +1,48 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+    var hekimSayilari = (Dictionary<int, int>)ViewData["HekimSayilari"]!;
+    var admin = User.IsInRole(Tohum.Admin);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Hizmetler</h1>
+    @if (admin)
+    {
+        <a class="btn btn-klinik" asp-action="Ekle">+ Hizmet ekle</a>
+    }
+</div>
+
+<div class="card kart">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>Hizmet</th><th class="text-end">Süre</th><th class="text-end">Ücret</th><th class="text-center">Hekim</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Detay" asp-route-id="@h.Id" class="fw-semibold text-decoration-none">@h.Ad</a>
+                            <div class="small text-muted">@h.Aciklama</div>
+                        </td>
+                        <td class="text-end text-nowrap">@h.SureDakika dk</td>
+                        <td class="text-end text-nowrap">@h.Ucret.ToString("N2") TL</td>
+                        <td class="text-center">@hekimSayilari[h.Id]</td>
+                        <td class="text-end text-nowrap">
+                            @if (admin)
+                            {
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Duzenle" asp-route-id="@h.Id">Düzenle</a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@h.Id">Sil</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-sm btn-outline-klinik" asp-controller="Randevu" asp-action="Al" asp-route-hizmetId="@h.Id">Randevu al</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

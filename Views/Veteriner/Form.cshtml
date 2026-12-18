@@ -1,0 +1,94 @@
+@model VeterinerVM
+@{
+    var id = ViewContext.RouteData.Values["id"];
+    var duzenle = id is not null;
+    ViewData["Title"] = duzenle ? "Hekim düzenle" : "Hekim ekle";
+}
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<div class="card kart" style="max-width: 48rem">
+    <div class="card-body">
+        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        <form asp-action="@(duzenle ? "Duzenle" : "Ekle")" asp-route-id="@id" method="post">
+            <div class="row">
+                <div class="col-sm-8 mb-3">
+                    <label asp-for="AdSoyad" class="form-label"></label>
+                    <input asp-for="AdSoyad" class="form-control" />
+                    <span asp-validation-for="AdSoyad"></span>
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Unvan" class="form-label"></label>
+                    <input asp-for="Unvan" class="form-control" />
+                    <span asp-validation-for="Unvan"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Telefon" class="form-label"></label>
+                <input asp-for="Telefon" class="form-control" />
+                <span asp-validation-for="Telefon"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Hakkinda" class="form-label"></label>
+                <textarea asp-for="Hakkinda" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Hakkinda"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Uzmanlık alanları</label>
+                    @* Çoka-çok: aynı name'le birden çok checkbox → List<int> UzmanlikIdleri (Model Binding) *@
+                    @foreach (var u in Model.TumUzmanliklar)
+                    {
+                        var secili = Model.UzmanlikIdleri.Contains(int.Parse(u.Value));
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="UzmanlikIdleri" value="@u.Value" id="uz-@u.Value" checked="@secili" />
+                            <label class="form-check-label" for="uz-@u.Value">@u.Text</label>
+                        </div>
+                    }
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Verebildiği hizmetler</label>
+                    @foreach (var h in Model.TumHizmetler)
+                    {
+                        var secili = Model.HizmetIdleri.Contains(int.Parse(h.Value));
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="HizmetIdleri" value="@h.Value" id="hz-@h.Value" checked="@secili" />
+                            <label class="form-check-label" for="hz-@h.Value">@h.Text</label>
+                        </div>
+                    }
+                    <span asp-validation-for="HizmetIdleri"></span>
+                </div>
+            </div>
+
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="fs-6 w-auto px-2 mb-0">Giriş hesabı (Veteriner rolü)</legend>
+                @if (Model.MevcutHesap is not null)
+                {
+                    <p class="mb-0 small">Hekimin hesabı var: <strong>@Model.MevcutHesap</strong></p>
+                }
+                else
+                {
+                    <p class="small text-muted">İsteğe bağlı. Hesabı olan hekim giriş yapıp kendi randevularını onaylar ve muayene notu yazar.</p>
+                    <div class="row">
+                        <div class="col-sm-6 mb-2">
+                            <label asp-for="HesapEposta" class="form-label"></label>
+                            <input asp-for="HesapEposta" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="HesapEposta"></span>
+                        </div>
+                        <div class="col-sm-6 mb-2">
+                            <label asp-for="HesapParola" class="form-label"></label>
+                            <input asp-for="HesapParola" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="HesapParola"></span>
+                        </div>
+                    </div>
+                }
+            </fieldset>
+
+            <button type="submit" class="btn btn-klinik">Kaydet</button>
+            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

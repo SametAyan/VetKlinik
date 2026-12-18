@@ -1,0 +1,47 @@
+@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veteriner hekimler";
+    var admin = User.IsInRole(Tohum.Admin);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0">Veteriner hekimler</h1>
+    <div class="d-flex gap-2">
+        @* GET formu: süzgeç adres çubuğunda kalır, paylaşılabilir (Hafta 4) *@
+        <form method="get" asp-action="Index" class="d-flex gap-2">
+            <select name="uzmanlik" class="form-select" asp-items="@(ViewData["Uzmanliklar"] as SelectList)" onchange="this.form.submit()">
+                <option value="">Tüm uzmanlıklar</option>
+            </select>
+        </form>
+        @if (admin)
+        {
+            <a class="btn btn-klinik text-nowrap" asp-action="Ekle">+ Hekim ekle</a>
+        }
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Bu uzmanlıkta hekim bulunamadı.</div>
+}
+<div class="row g-3">
+    @foreach (var v in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card kart h-100">
+                <div class="card-body">
+                    <h2 class="h6 mb-1">@v.Unvan @v.AdSoyad</h2>
+                    <div class="mb-2">
+                        @foreach (var u in v.Uzmanliklar.OrderBy(u => u.Ad))
+                        {
+                            <span class="badge rounded-pill bg-light text-dark border me-1">@u.Ad</span>
+                        }
+                    </div>
+                    <p class="small text-muted mb-0">Hizmetler: @string.Join(", ", v.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad))</p>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a class="btn btn-sm btn-outline-klinik" asp-action="Detay" asp-route-id="@v.Id">Detay ve çalışma saatleri</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,25 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmet sil";
+    var randevuSayisi = (int)ViewData["RandevuSayisi"]!;
+}
+<h1 class="h4 mb-3">Hizmet sil</h1>
+<div class="card kart" style="max-width: 36rem">
+    <div class="card-body">
+        <p><strong>@Model.Ad</strong> · @Model.SureDakika dk · @Model.Ucret.ToString("N2") TL</p>
+        @if (randevuSayisi > 0)
+        {
+            <div class="alert alert-warning">Bu hizmete ait @randevuSayisi randevu var. Geçmiş kayıtlar ve ciro raporu korunmalı; hizmet silinemez.</div>
+            <a asp-action="Index" class="btn btn-secondary">Geri dön</a>
+        }
+        else
+        {
+            <p>Bu hizmet silinsin mi? Bu işlem geri alınamaz.</p>
+            @* Silme GET ile değil, formun POST'uyla yapılır (Hafta 4, Hafta 10 bölüm 6.5) *@
+            <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-danger">Evet, sil</button>
+            </form>
+            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+        }
+    </div>
+</div>

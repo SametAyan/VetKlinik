@@ -1,0 +1,59 @@
+@model Veteriner
+@{
+    ViewData["Title"] = Model.AdSoyad;
+    var admin = User.IsInRole(Tohum.Admin);
+    var gunler = Model.Musaitlikler
+        .OrderBy(m => ((int)m.Gun + 6) % 7).ThenBy(m => m.Baslangic)
+        .GroupBy(m => m.Gun);
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Veterinerler</a></li><li class="breadcrumb-item active">@Model.AdSoyad</li></ol></nav>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h1 class="h4">@Model.Unvan @Model.AdSoyad</h1>
+                <p class="text-muted">@Model.Hakkinda</p>
+                <p class="mb-2">
+                    <strong>Uzmanlık:</strong>
+                    @foreach (var u in Model.Uzmanliklar.OrderBy(u => u.Ad))
+                    {
+                        <span class="badge rounded-pill bg-light text-dark border me-1">@u.Ad</span>
+                    }
+                </p>
+                <p class="mb-2"><strong>Verdiği hizmetler:</strong> @string.Join(", ", Model.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad))</p>
+                @if (!string.IsNullOrEmpty(Model.Telefon))
+                {
+                    <p class="mb-2"><strong>Telefon:</strong> @Model.Telefon</p>
+                }
+                @if (admin)
+                {
+                    <p class="small text-muted mb-3">Giriş hesabı: @(Model.Kullanici?.Email ?? "yok")</p>
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Musaitlik" asp-route-id="@Model.Id">Müsaitlik saatleri</a>
+                    <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@Model.Id">Sil</a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card kart h-100">
+            <div class="card-body">
+                <h2 class="h6 text-klinik">Haftalık müsaitlik</h2>
+                @if (!Model.Musaitlikler.Any())
+                {
+                    <p class="text-muted small">Henüz müsaitlik tanımlanmadı; bu hekime randevu alınamaz.</p>
+                }
+                <table class="table table-sm small mb-0">
+                    @foreach (var g in gunler)
+                    {
+                        <tr>
+                            <td>@RandevuServisi.GunAdi(g.Key)</td>
+                            <td class="text-end">@string.Join(", ", g.Select(m => $"{m.Baslangic:HH\\:mm}–{m.Bitis:HH\\:mm}"))</td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

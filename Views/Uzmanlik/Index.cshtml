@@ -1,0 +1,49 @@
+@model UzmanlikVM
+@{
+    ViewData["Title"] = "Uzmanlık alanları";
+    var liste = (List<KeyValuePair<Uzmanlik, int>>)ViewData["Liste"]!;
+}
+<h1 class="h4 mb-3">Uzmanlık alanları</h1>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card kart">
+            <table class="table mb-0">
+                <thead class="table-light"><tr><th>Uzmanlık</th><th class="text-center">Hekim</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var (u, sayi) in liste)
+                    {
+                        <tr>
+                            <td><a asp-controller="Veteriner" asp-action="Index" asp-route-uzmanlik="@u.Id">@u.Ad</a></td>
+                            <td class="text-center">@sayi</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Duzenle" asp-route-id="@u.Id">Düzenle</a>
+                                <form asp-action="Sil" asp-route-id="@u.Id" method="post" class="d-inline" data-onay="@u.Ad silinsin mi? Hekimlerden bu uzmanlık kaldırılır.">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card kart">
+            <div class="card-body">
+                <h2 class="h6">Yeni uzmanlık</h2>
+                <form asp-action="Index" method="post">
+                    <div class="mb-2">
+                        <label asp-for="Ad" class="form-label"></label>
+                        <input asp-for="Ad" class="form-control" />
+                        <span asp-validation-for="Ad"></span>
+                    </div>
+                    <button type="submit" class="btn btn-klinik">Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

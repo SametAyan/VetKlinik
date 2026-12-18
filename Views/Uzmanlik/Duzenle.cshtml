@@ -1,0 +1,22 @@
+@model UzmanlikVM
+@{
+    ViewData["Title"] = "Uzmanlık düzenle";
+}
+<h1 class="h4 mb-3">Uzmanlık düzenle</h1>
+<div class="card kart" style="max-width: 28rem">
+    <div class="card-body">
+        <form asp-action="Duzenle" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad"></span>
+            </div>
+            <button type="submit" class="btn btn-klinik">Kaydet</button>
+            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
