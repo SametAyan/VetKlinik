@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Istemci/ ve Tests/ AYRI projelerdir. Web projesi onların dosyalarını derlemesin:
+         yoksa iki Program.cs çakışır (Hafta 13), test sınıfları web projesine girer. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Istemci/**;Tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!--
+    Paket sürümleri 10.0.x olmak ZORUNDA: sürüm vermeden kurulan paket 11.x gelir ve
+    .NET 10 projesine kurulmaz (NU1202, Hafta 10 ders notu bölüm 4.2).
+      EntityFrameworkCore.Sqlite  → provider (EF Core çekirdeğini de getirir)
+      EntityFrameworkCore.Design  → Add-Migration'ın kod üretebilmesi için
+      EntityFrameworkCore.Tools   → Package Manager Console komutları
+      Identity.EntityFrameworkCore→ kullanıcı ve rol tabloları (Hafta 12)
+      AspNetCore.OpenApi          → /openapi/v1.json (Hafta 13)
+      ModelContextProtocol.AspNetCore → MCP sunucusu (Hafta 13)
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+  </ItemGroup>
+
+</Project>

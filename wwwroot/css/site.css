@@ -1,0 +1,46 @@
+:root {
+    --klinik: #0f766e;
+    --klinik-koyu: #115e59;
+    --klinik-acik: #ccfbf1;
+}
+
+body { background: #f6f8f8; }
+
+.bg-klinik { background: var(--klinik) !important; }
+.text-klinik { color: var(--klinik) !important; }
+.btn-klinik { background: var(--klinik); color: #fff; border-color: var(--klinik); }
+.btn-klinik:hover, .btn-klinik:focus { background: var(--klinik-koyu); color: #fff; border-color: var(--klinik-koyu); }
+.btn-outline-klinik { color: var(--klinik); border-color: var(--klinik); }
+.btn-outline-klinik:hover { background: var(--klinik); color: #fff; }
+
+.vitrin {
+    background: linear-gradient(135deg, var(--klinik) 0%, #14b8a6 100%);
+    color: #fff;
+    border-radius: 1rem;
+}
+
+.kart { border: 0; border-radius: .75rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.kart-sayi { font-size: 2rem; font-weight: 600; line-height: 1; }
+
+.hayvan-foto {
+    width: 100%; height: 180px; object-fit: cover;
+    border-top-left-radius: .75rem; border-top-right-radius: .75rem;
+    background: var(--klinik-acik);
+}
+.hayvan-foto-bos {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem; height: 180px; background: var(--klinik-acik);
+    border-top-left-radius: .75rem; border-top-right-radius: .75rem;
+}
+
+/* Randevu formundaki saat düğmeleri */
+.saat-btn { min-width: 4.5rem; }
+.saat-btn.active { background: var(--klinik); color: #fff; border-color: var(--klinik); }
+
+/* Doğrulama mesajları */
+.field-validation-error, .validation-summary-errors { color: #dc3545; font-size: .875rem; }
+.validation-summary-errors ul { margin-bottom: 0; padding-left: 1rem; }
+.input-validation-error { border-color: #dc3545 !important; }
+
+.rapor-cubuk { height: .6rem; background: var(--klinik); border-radius: .3rem; }
+table td, table th { vertical-align: middle; }
