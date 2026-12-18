@@ -1,0 +1,106 @@
+@model Randevu
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var i = User.Istekci();
+    var simdi = DateTime.Now;
+    var gelecekte = Model.Baslangic > simdi;
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Randevular</a></li><li class="breadcrumb-item active">#@Model.Id</li></ol></nav>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card kart">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h1 class="h4 mb-0">@Model.Hizmet?.Ad</h1>
+                    <partial name="_DurumRozeti" model="Model.Durum" />
+                </div>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Tarih / saat</dt>
+                    <dd class="col-sm-8">@Model.Baslangic.ToString("dd MMMM yyyy dddd") · @Model.Baslangic.ToString("HH:mm")–@Model.Bitis.ToString("HH:mm")</dd>
+                    <dt class="col-sm-4">Süre</dt><dd class="col-sm-8">@Model.SureDakika dakika</dd>
+                    <dt class="col-sm-4">Ücret</dt><dd class="col-sm-8">@Model.Ucret.ToString("N2") TL</dd>
+                    <dt class="col-sm-4">Veteriner</dt>
+                    <dd class="col-sm-8"><a asp-controller="Veteriner" asp-action="Detay" asp-route-id="@Model.VeterinerId">@Model.Veteriner?.Unvan @Model.Veteriner?.AdSoyad</a></dd>
+                    <dt class="col-sm-4">Evcil hayvan</dt>
+                    <dd class="col-sm-8"><a asp-controller="Hayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId">@Model.EvcilHayvan?.Ad</a> (@Model.EvcilHayvan?.Tur)</dd>
+                    @if (!i.Uye)
+                    {
+                        <dt class="col-sm-4">Sahibi</dt><dd class="col-sm-8">@Model.EvcilHayvan?.Sahip?.AdSoyad · @Model.EvcilHayvan?.Sahip?.Email</dd>
+                    }
+                    <dt class="col-sm-4">Oluşturulma</dt><dd class="col-sm-8">@Model.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")</dd>
+                    @if (!string.IsNullOrEmpty(Model.SahipNotu))
+                    {
+                        <dt class="col-sm-4">Şikâyet / not</dt><dd class="col-sm-8">@Model.SahipNotu</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.RedNedeni))
+                    {
+                        <dt class="col-sm-4 text-danger">Ret nedeni</dt><dd class="col-sm-8">@Model.RedNedeni</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @if (Model.MuayeneNotu is not null)
+        {
+            <div class="card kart mt-3">
+                <div class="card-body">
+                    <h2 class="h6 text-klinik">📝 Muayene notu</h2>
+                    @* Razor @ ile yazılan metni HTML-kodlar: notun içindeki <script> çalışmaz (XSS, Hafta 3) *@
+                    <p class="mb-0" style="white-space: pre-line">@Model.MuayeneNotu</p>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card kart">
+            <div class="card-body d-grid gap-2">
+                <h2 class="h6">İşlemler</h2>
+
+                @if (gelecekte && Model.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                {
+                    <a class="btn btn-outline-klinik" asp-action="TakvimeEkle" asp-route-id="@Model.Id">📅 Takvime ekle (.ics)</a>
+                }
+
+                @if (!i.Uye && Model.Durum == RandevuDurumu.Bekliyor && gelecekte)
+                {
+                    <form asp-action="Onayla" asp-route-id="@Model.Id" method="post" class="d-grid">
+                        <button type="submit" class="btn btn-success">Onayla</button>
+                    </form>
+                    <form asp-action="Reddet" asp-route-id="@Model.Id" method="post" id="ret">
+                        <label for="neden" class="form-label small">Ret nedeni</label>
+                        <textarea name="neden" id="neden" class="form-control mb-2" rows="2" required maxlength="300" placeholder="Ör. Hekim o saatte ameliyatta"></textarea>
+                        <button type="submit" class="btn btn-outline-danger w-100">Reddet</button>
+                    </form>
+                }
+
+                @if (!i.Uye && (Model.Durum == RandevuDurumu.Onaylandi || Model.Durum == RandevuDurumu.Tamamlandi) && !gelecekte)
+                {
+                    <a class="btn btn-klinik" asp-action="Not" asp-route-id="@Model.Id">
+                        @(Model.MuayeneNotu is null ? "Muayene notu yaz ve tamamla" : "Muayene notunu düzenle")
+                    </a>
+                }
+
+                @if (!i.Veteriner && (Model.Durum == RandevuDurumu.Bekliyor || Model.Durum == RandevuDurumu.Onaylandi) && gelecekte)
+                {
+                    <form asp-action="Iptal" asp-route-id="@Model.Id" method="post" class="d-grid" data-onay="Randevu iptal edilsin mi?">
+                        <button type="submit" class="btn btn-outline-secondary">Randevuyu iptal et</button>
+                    </form>
+                }
+
+                @if (i.Admin)
+                {
+                    <hr />
+                    @if (Model.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                    {
+                        <a class="btn btn-outline-secondary" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle (hekim / saat)</a>
+                    }
+                    <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-grid" data-onay="Randevu kalıcı olarak silinsin mi? Bu işlem geri alınamaz.">
+                        <button type="submit" class="btn btn-outline-danger">Kalıcı olarak sil</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

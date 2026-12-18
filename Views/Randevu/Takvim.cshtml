@@ -1,0 +1,79 @@
+@model TakvimVM
+@{
+    ViewData["Title"] = $"Takvim — {Model.VeterinerAdi}";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var simdi = DateTime.Now;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 mb-0">Haftalık takvim</h1>
+        <div class="text-muted">@Model.VeterinerAdi · @Model.HaftaBasi.ToString("dd MMMM", tr) – @Model.HaftaBasi.AddDays(6).ToString("dd MMMM yyyy", tr)</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        @if (Model.Veterinerler.Count > 0)
+        {
+            @* Admin hekim seçer; Veteriner için bu liste boş gelir (kendi takvimi) *@
+            <form method="get" asp-action="Takvim">
+                <input type="hidden" name="hafta" value="@Model.HaftaBasi.ToString("yyyy-MM-dd")" />
+                <select name="veterinerId" asp-items="Model.Veterinerler" class="form-select form-select-sm" onchange="this.form.submit()"></select>
+            </form>
+        }
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-outline-secondary" asp-action="Takvim" asp-route-hafta="@Model.HaftaBasi.AddDays(-7).ToString("yyyy-MM-dd")" asp-route-veterinerId="@Model.VeterinerId">‹ Önceki</a>
+            <a class="btn btn-outline-secondary" asp-action="Takvim" asp-route-veterinerId="@Model.VeterinerId">Bu hafta</a>
+            <a class="btn btn-outline-secondary" asp-action="Takvim" asp-route-hafta="@Model.HaftaBasi.AddDays(7).ToString("yyyy-MM-dd")" asp-route-veterinerId="@Model.VeterinerId">Sonraki ›</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-2 row-cols-1 row-cols-md-4 row-cols-xl-7">
+    @foreach (var g in Model.Gunler)
+    {
+        <div class="col">
+            <div class="card kart h-100 @(g.Tarih == bugun ? "border border-2 border-success" : "")">
+                <div class="card-header bg-transparent py-2">
+                    <div class="fw-semibold">@g.Tarih.ToString("dddd", tr)</div>
+                    <div class="small text-muted">@g.Tarih.ToString("dd.MM.yyyy")</div>
+                </div>
+                <div class="card-body p-2">
+                    @if (g.KlinikKapali)
+                    {
+                        <div class="small text-muted">Klinik kapalı</div>
+                    }
+                    else if (g.Araliklar.Count == 0)
+                    {
+                        <div class="small text-muted">Çalışmıyor</div>
+                    }
+                    else
+                    {
+                        <div class="small text-success mb-2">🕘 @string.Join(", ", g.Araliklar)</div>
+                    }
+
+                    @foreach (var r in g.Randevular)
+                    {
+                        var renk = r.Durum switch
+                        {
+                            RandevuDurumu.Bekliyor => "warning",
+                            RandevuDurumu.Onaylandi => "primary",
+                            RandevuDurumu.Tamamlandi => "success",
+                            _ => "secondary"
+                        };
+                        <a asp-action="Detay" asp-route-id="@r.Id"
+                           class="d-block text-decoration-none text-dark border-start border-4 border-@renk bg-light rounded-1 p-2 mb-2 small">
+                            <div class="fw-semibold">@r.Baslangic.ToString("HH:mm")–@r.Baslangic.AddMinutes(r.SureDakika).ToString("HH:mm")</div>
+                            <div>@r.Hayvan <span class="text-muted">(@r.Tur)</span></div>
+                            <div class="text-muted">@r.Hizmet</div>
+                            <div class="mt-1"><partial name="_DurumRozeti" model="r.Durum" /></div>
+                            @if (r.Durum == RandevuDurumu.Onaylandi && r.Baslangic <= simdi)
+                            {
+                                <div class="text-danger mt-1">Muayene notu bekleniyor</div>
+                            }
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<p class="small text-muted mt-3">Sarı: onay bekliyor · Mavi: onaylandı · Yeşil: tamamlandı · Gri: reddedildi. İptal edilen randevular gösterilmez.</p>

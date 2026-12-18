@@ -1,0 +1,165 @@
+@*
+    RANDEVU AL
+    1) Hayvan, hizmet ve tarih seçilir.
+    2) Tarayıcı REST API'ye sorar: GET /api/musaitlik?hizmetId=1&tarih=2026-12-22 (fetch).
+       Cevap JSON: o gün o hizmeti verebilen hekimler ve BOŞ başlangıç saatleri.
+    3) Kullanıcı bir saate tıklar; gizli VeterinerId ve Saat alanları dolar; form POST edilir.
+    4) Sunucu AYNI kuralları (RandevuServisi) yeniden denetler. Arada başka biri o saati aldıysa
+       ya da biri F12 ile gizli alanı değiştirdiyse, kullanıcıya NEDENİYLE uyarı döner.
+*@
+@model RandevuAlVM
+@{
+    ViewData["Title"] = "Randevu al";
+}
+<h1 class="h4 mb-3">Randevu al</h1>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card kart">
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                <form asp-action="Al" method="post" id="randevu-formu">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="EvcilHayvanId" class="form-label"></label>
+                            <select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" class="form-select">
+                                <option value="">— seçin —</option>
+                            </select>
+                            <span asp-validation-for="EvcilHayvanId"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="HizmetId" class="form-label"></label>
+                            <select asp-for="HizmetId" asp-items="Model.Hizmetler" class="form-select">
+                                <option value="">— seçin —</option>
+                            </select>
+                            <span asp-validation-for="HizmetId"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3" style="max-width: 16rem">
+                        <label asp-for="Tarih" class="form-label"></label>
+                        <input asp-for="Tarih" class="form-control"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               max="@DateTime.Today.AddDays(RandevuServisi.EnUzakGun).ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="Tarih"></span>
+                    </div>
+
+                    <h2 class="h6 mt-4">Uygun hekim ve saatler</h2>
+                    <div id="saatler" class="mb-3" aria-live="polite">
+                        <p class="text-muted small">Hizmet ve tarih seçince uygun saatler burada listelenir.</p>
+                    </div>
+
+                    @* Seçilen saat bu iki gizli alana yazılır. Gizli olmaları güvence DEĞİL: sunucu yeniden denetler. *@
+                    <input type="hidden" asp-for="VeterinerId" />
+                    <input type="hidden" asp-for="Saat" />
+                    <span asp-validation-for="VeterinerId"></span>
+
+                    <div class="mb-3">
+                        <label asp-for="SahipNotu" class="form-label"></label>
+                        <textarea asp-for="SahipNotu" class="form-control" rows="2" placeholder="Ör. İştahsızlık, 2 gündür kusuyor"></textarea>
+                        <span asp-validation-for="SahipNotu"></span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="submit" class="btn btn-klinik" id="gonder">Randevu talebi oluştur</button>
+                        <span id="secim" class="small text-muted"></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card kart">
+            <div class="card-body small">
+                <h2 class="h6">Nasıl çalışır?</h2>
+                <ol class="ps-3 mb-0">
+                    <li>Randevunuz <strong>“Bekliyor”</strong> durumunda oluşur.</li>
+                    <li>Hekim ya da klinik yönetimi onaylar veya reddeder.</li>
+                    <li>Saatler hekimin müsaitliğine, diğer randevulara ve <strong>hizmet süresine</strong> göre hesaplanır.</li>
+                    <li>Randevuya gelmeyecekseniz “Randevularım” sayfasından iptal edebilirsiniz.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // jQuery: DOM seçimi ($), olay bağlama (.on), AJAX ($.getJSON) — ödevin teknoloji listesindeki jQuery.
+        $(function () {
+            const $hizmet = $('#HizmetId');
+            const $tarih = $('#Tarih');
+            const $kutu = $('#saatler');
+            const $vet = $('#VeterinerId');
+            const $saat = $('#Saat');
+            const $secim = $('#secim');
+
+            // jQuery Validation varsayılanda gizli alanları atlar; VeterinerId ve Saat gizli ama zorunlu.
+            const dogrulayici = $('#randevu-formu').data('validator');
+            if (dogrulayici) dogrulayici.settings.ignore = '';
+
+            // .text() metni HTML olarak DEĞİL düz metin olarak yazar: hekim adında "<script>" olsa bile
+            // çalışmaz (XSS — Hafta 13 bölüm 3.3). .html() ile kursaydık açık doğardı.
+            function bilgi(metin, sinif) {
+                $kutu.empty().append($('<div>').addClass('alert py-2 ' + (sinif || 'alert-info')).text(metin));
+            }
+
+            function secimiTemizle() {
+                $vet.val('');
+                $saat.val('');
+                $secim.text('');
+            }
+
+            function yukle() {
+                secimiTemizle();
+                if (!$hizmet.val() || !$tarih.val()) return;
+                bilgi('Uygun saatler yükleniyor…', 'alert-light');
+
+                // REST API çağrısı: GET /api/musaitlik?hizmetId=…&tarih=… → JSON
+                $.getJSON('/api/musaitlik', { hizmetId: $hizmet.val(), tarih: $tarih.val() })
+                    .done(function (veri) {
+                        if (veri.hekimler.length === 0) {
+                            bilgi(veri.bilgi || 'Bu tarih için uygun saat yok.', 'alert-warning');
+                            return;
+                        }
+                        $kutu.empty().append($('<p>').addClass('small text-muted mb-2')
+                            .text(`${veri.hizmet} · ${veri.sureDakika} dk · ${Number(veri.ucret).toLocaleString('tr-TR')} TL`));
+
+                        $.each(veri.hekimler, function (_, h) {
+                            const $satir = $('<div>').addClass('d-flex flex-wrap gap-2');
+                            $.each(h.saatler, function (_, s) {
+                                $('<button type="button">').addClass('btn btn-sm btn-outline-secondary saat-btn').text(s)
+                                    .data({ vet: h.veterinerId, saat: s, ad: h.adSoyad })
+                                    .appendTo($satir);
+                            });
+                            $('<div>').addClass('mb-3')
+                                .append($('<div>').addClass('fw-semibold mb-1').text(h.adSoyad))
+                                .append($satir)
+                                .appendTo($kutu);
+                        });
+                    })
+                    .fail(function (xhr) {
+                        // 400 → ProblemDetails: { errors: { tarih: ["Geçmiş bir tarih …"] } }
+                        const hatalar = xhr.responseJSON && xhr.responseJSON.errors;
+                        bilgi(hatalar ? Object.values(hatalar).flat().join(' ') : 'Saatler alınamadı (' + xhr.status + ').',
+                              xhr.status === 400 ? 'alert-warning' : 'alert-danger');
+                    });
+            }
+
+            // Olay delegasyonu: düğmeler sonradan eklendiği için olayı kutuya bağlıyoruz.
+            $kutu.on('click', '.saat-btn', function () {
+                const $b = $(this);
+                $kutu.find('.saat-btn').removeClass('active');
+                $b.addClass('active');
+                $vet.val($b.data('vet'));
+                $saat.val($b.data('saat'));
+                $secim.text(`${$b.data('ad')} · ${$tarih.val().split('-').reverse().join('.')} ${$b.data('saat')}`);
+            });
+
+            $hizmet.on('change', yukle);
+            $tarih.on('change', yukle);
+            yukle();
+        });
+    </script>
+}

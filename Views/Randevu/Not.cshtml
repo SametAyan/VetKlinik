@@ -1,0 +1,31 @@
+@model MuayeneNotuVM
+@{
+    var r = (Randevu)ViewData["Randevu"]!;
+    ViewData["Title"] = "Muayene notu";
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index">Randevular</a></li>
+    <li class="breadcrumb-item"><a asp-action="Detay" asp-route-id="@r.Id">#@r.Id</a></li>
+    <li class="breadcrumb-item active">Muayene notu</li>
+</ol></nav>
+<h1 class="h4">Muayene notu</h1>
+<p class="text-muted">@r.EvcilHayvan?.Ad · @r.Hizmet?.Ad · @r.Baslangic.ToString("dd.MM.yyyy HH:mm") · @r.Veteriner?.AdSoyad</p>
+<div class="card kart" style="max-width: 44rem">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <form asp-action="Not" asp-route-id="@r.Id" method="post">
+            <div class="mb-3">
+                <label asp-for="MuayeneNotu" class="form-label"></label>
+                <textarea asp-for="MuayeneNotu" class="form-control" rows="6" placeholder="Bulgular, tanı, uygulanan tedavi, öneriler …"></textarea>
+                <span asp-validation-for="MuayeneNotu"></span>
+            </div>
+            <p class="small text-muted">Kaydedince randevu “Tamamlandı” olur ve ciro raporuna girer. Hayvan sahibi notu kendi sayfasında görür.</p>
+            <button type="submit" class="btn btn-klinik">Kaydet ve tamamla</button>
+            <a asp-action="Detay" asp-route-id="@r.Id" class="btn btn-link">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
